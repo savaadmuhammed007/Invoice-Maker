@@ -6,9 +6,9 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class ResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    observe() { }
+    unobserve() { }
+    disconnect() { }
   };
 }
 import {
@@ -21,6 +21,7 @@ import {
 
 const mockSignIn = vi.fn().mockResolvedValue({ data: {}, error: null });
 const mockSignUp = vi.fn().mockResolvedValue({ data: {}, error: null });
+const mockSignInWithGoogle = vi.fn().mockResolvedValue({ error: null });
 const mockAuthState = {
   user: null as { id: string; email: string } | null,
   loading: false,
@@ -33,15 +34,8 @@ vi.mock('@/hooks/useAuth', () => ({
     loading: mockAuthState.loading,
     signIn: mockSignIn,
     signUp: mockSignUp,
+    signInWithGoogle: mockSignInWithGoogle,
   }),
-}));
-
-vi.mock('@/integrations/lovable/index', () => ({
-  lovable: {
-    auth: {
-      signInWithOAuth: vi.fn().mockResolvedValue({ error: null }),
-    },
-  },
 }));
 
 import Auth from '@/pages/Auth';
@@ -92,6 +86,7 @@ describe('Auth page Remember Me and session remembering', () => {
     localStorage.clear();
     sessionStorage.clear();
     mockSignIn.mockClear();
+    mockSignInWithGoogle.mockClear();
     mockAuthState.user = null;
     mockAuthState.loading = false;
   });
@@ -126,6 +121,7 @@ describe('Auth page Remember Me and session remembering', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
     expect(mockSignIn).toHaveBeenCalledWith('saved@company.com', 'secret123', false);
+    expect(screen.queryByRole('button', { name: /Continue with Google/i })).not.toBeInTheDocument();
   });
 
   it('redirects to dashboard automatically when an active session is already remembered', () => {

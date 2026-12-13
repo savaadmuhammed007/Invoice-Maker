@@ -1,7 +1,27 @@
 import { useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { setRememberedEmail, setRememberMePreference } from '@/lib/authStorage';
+import { lovable } from '@/integrations/lovable/index';
+import {
+  getRememberMePreference,
+  setRememberedEmail,
+  setRememberMePreference,
+} from '@/lib/authStorage';
+
+function isLovableHostedOrigin(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host.endsWith('.lovable.app') || host.endsWith('.lovableproject.com');
+}
+
+function isRunningInIframe(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -17,6 +37,9 @@ export function useAuth() {
           setSession(session);
           setUser(session?.user ?? null);
           setLoading(false);
+          if (event === 'SIGNED_IN' && session?.user?.email && getRememberMePreference()) {
+            setRememberedEmail(session.user.email);
+          }
         }
       }
     );
@@ -110,6 +133,39 @@ export function useAuth() {
     return { error };
   };
 
+  const signInWithGoogle = async (rememberMe = true) => {
+    setRememberMePreference(rememberMe);
+    const redirectTo = `${window.location.origin}/auth`;
+
+    if (isLovableHostedOrigin()) {
+      const result = await lovable.auth.signInWithOAuth('google', {
+        redirect_uri: redirectTo,
+      });
+      return { error: result.error ?? null };
+    }
+
+    if (isRunningInIframe()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) return { error };
+      if (data?.url) {
+        window.open(data.url, '_blank', 'noopener,noreferrer');
+      }
+      return { error: null };
+    }
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    return { error };
+  };
+
   const updateEmail = async (newEmail: string) => {
     const { data, error } = await supabase.auth.updateUser(
       { email: newEmail },
@@ -142,6 +198,7 @@ export function useAuth() {
     loading,
     signUp,
     signIn,
+    signInWithGoogle,
     signOut,
     updateEmail,
     updatePassword,
