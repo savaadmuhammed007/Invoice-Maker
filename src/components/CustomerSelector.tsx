@@ -75,6 +75,7 @@ export function CustomerSelector({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
+            type="button"
             variant="outline"
             role="combobox"
             aria-expanded={open}
@@ -88,12 +89,14 @@ export function CustomerSelector({
           <Command>
             <CommandInput placeholder="Search customers..." />
             <CommandList>
-              <CommandEmpty>No customers found.</CommandEmpty>
+              <CommandEmpty>
+                {isLoading ? 'Loading customers...' : 'No customers found.'}
+              </CommandEmpty>
               <CommandGroup heading="Saved Customers">
                 {customers?.map((customer) => (
                   <CommandItem
                     key={customer.id}
-                    value={customer.name}
+                    value={`${customer.name} ${customer.email || ''} ${customer.id}`}
                     onSelect={() => {
                       onSelect(customer.id === selectedCustomerId ? null : customer);
                       setOpen(false);

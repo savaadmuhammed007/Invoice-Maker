@@ -10,6 +10,9 @@ import Dashboard from "./pages/Dashboard";
 import CreateInvoice from "./pages/CreateInvoice";
 import EditInvoice from "./pages/EditInvoice";
 import InvoiceList from "./pages/InvoiceList";
+import CreateQuotation from "./pages/CreateQuotation";
+import EditQuotation from "./pages/EditQuotation";
+import QuotationList from "./pages/QuotationList";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
@@ -30,6 +33,9 @@ const App = () => (
             <Route path="/create-invoice" element={<CreateInvoice />} />
             <Route path="/invoices/:id/edit" element={<EditInvoice />} />
             <Route path="/invoices" element={<InvoiceList />} />
+            <Route path="/create-quotation" element={<CreateQuotation />} />
+            <Route path="/quotations/:id/edit" element={<EditQuotation />} />
+            <Route path="/quotations" element={<QuotationList />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />

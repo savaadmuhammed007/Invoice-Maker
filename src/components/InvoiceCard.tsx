@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { MoreHorizontal, Eye, Trash2, Download, Pencil, CheckCircle, XCircle } from 'lucide-react';
+import { MoreHorizontal, Eye, Trash2, Download, Pencil, CheckCircle, XCircle, Receipt } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from './StatusBadge';
 import { getCurrencySymbol } from '@/lib/constants';
@@ -31,23 +31,45 @@ export function InvoiceCard({ invoice, onView, onDelete, onDownload, onStatusCha
   };
 
   return (
-    <div className="invoice-card animate-fade-in">
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h3 className="font-semibold text-foreground">{invoice.invoice_number}</h3>
-            <StatusBadge status={invoice.status} />
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onView(invoice)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onView(invoice);
+        }
+      }}
+      className="group invoice-card animate-card-enter cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-105">
+            <Receipt className="h-4 w-4" />
           </div>
-          <p className="text-sm text-muted-foreground">{invoice.client_name}</p>
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h3 className="font-semibold text-foreground">{invoice.invoice_number}</h3>
+              <StatusBadge status={invoice.status} />
+            </div>
+            <p className="text-sm text-muted-foreground truncate">{invoice.client_name}</p>
+          </div>
         </div>
         
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={(e) => e.stopPropagation()}
+            >
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenuItem onClick={() => onView(invoice)}>
               <Eye className="mr-2 h-4 w-4" />
               View
@@ -100,7 +122,7 @@ export function InvoiceCard({ invoice, onView, onDelete, onDownload, onStatusCha
       <div className="mt-4 pt-4 border-t border-border">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted-foreground">Total</span>
-          <span className="text-lg font-semibold text-foreground">
+          <span className="text-lg font-semibold text-foreground tabular-nums">
             {currencySymbol}{Number(invoice.total).toFixed(2)}
           </span>
         </div>

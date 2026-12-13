@@ -233,6 +233,134 @@ export type Database = {
           },
         ]
       }
+      quotation_items: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          quantity: number
+          quotation_id: string
+          sort_order: number | null
+          unit_price: number
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          description: string
+          id?: string
+          quantity?: number
+          quotation_id: string
+          sort_order?: number | null
+          unit_price?: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          id?: string
+          quantity?: number
+          quotation_id?: string
+          sort_order?: number | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_items_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotations: {
+        Row: {
+          client_address: string | null
+          client_email: string | null
+          client_name: string
+          client_phone: string | null
+          company_id: string
+          converted_invoice_id: string | null
+          created_at: string
+          currency: string | null
+          discount_amount: number | null
+          discount_percent: number | null
+          id: string
+          issue_date: string
+          notes: string | null
+          quotation_number: string
+          status: Database["public"]["Enums"]["quotation_status"]
+          subtotal: number
+          tax_amount: number | null
+          tax_rate: number | null
+          total: number
+          updated_at: string
+          valid_until: string | null
+        }
+        Insert: {
+          client_address?: string | null
+          client_email?: string | null
+          client_name: string
+          client_phone?: string | null
+          company_id: string
+          converted_invoice_id?: string | null
+          created_at?: string
+          currency?: string | null
+          discount_amount?: number | null
+          discount_percent?: number | null
+          id?: string
+          issue_date?: string
+          notes?: string | null
+          quotation_number: string
+          status?: Database["public"]["Enums"]["quotation_status"]
+          subtotal?: number
+          tax_amount?: number | null
+          tax_rate?: number | null
+          total?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          client_address?: string | null
+          client_email?: string | null
+          client_name?: string
+          client_phone?: string | null
+          company_id?: string
+          converted_invoice_id?: string | null
+          created_at?: string
+          currency?: string | null
+          discount_amount?: number | null
+          discount_percent?: number | null
+          id?: string
+          issue_date?: string
+          notes?: string | null
+          quotation_number?: string
+          status?: Database["public"]["Enums"]["quotation_status"]
+          subtotal?: number
+          tax_amount?: number | null
+          tax_rate?: number | null
+          total?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_converted_invoice_id_fkey"
+            columns: ["converted_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -242,6 +370,7 @@ export type Database = {
     }
     Enums: {
       invoice_status: "draft" | "sent" | "paid" | "unpaid" | "overdue"
+      quotation_status: "draft" | "sent" | "accepted" | "declined" | "expired" | "converted"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -370,6 +499,7 @@ export const Constants = {
   public: {
     Enums: {
       invoice_status: ["draft", "sent", "paid", "unpaid", "overdue"],
+      quotation_status: ["draft", "sent", "accepted", "declined", "expired", "converted"],
     },
   },
 } as const

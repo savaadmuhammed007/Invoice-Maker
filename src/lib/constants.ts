@@ -172,3 +172,18 @@ export const INVOICE_STATUSES = [
 ] as const;
 
 export type InvoiceStatus = typeof INVOICE_STATUSES[number]['value'];
+
+// Quotation status options
+export const QUOTATION_STATUSES = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'sent', label: 'Sent' },
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'declined', label: 'Declined' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'converted', label: 'Converted' },
+] as const;
+
+export type QuotationStatus = typeof QUOTATION_STATUSES[number]['value'];
+
+export type DocumentType = 'invoice' | 'quotation';
+export type DocumentStatus = InvoiceStatus | QuotationStatus;

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useCompany } from '@/hooks/useCompany';
 import { useInvoices, Invoice } from '@/hooks/useInvoices';
+import { isEditableTarget } from '@/hooks/useKeyboardShortcuts';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { InvoiceCard } from '@/components/InvoiceCard';
 import { InvoicePreview } from '@/components/InvoicePreview';
@@ -39,18 +40,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Search, FileText, Download, Printer, CalendarIcon, X } from 'lucide-react';
+import { Search, FileText, Download, Printer, CalendarIcon, X, Pencil, Plus } from 'lucide-react';
 import { INVOICE_STATUSES, type InvoiceStatus } from '@/lib/constants';
 import { format, parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { downloadInvoicePdf } from '@/lib/generateInvoicePdf';
+import { useInvoiceTemplate } from '@/hooks/useInvoiceTemplate';
 
 export default function InvoiceList() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { company, isLoading: companyLoading, isReady: companyReady } = useCompany();
   const { invoices, isLoading: invoicesLoading, deleteInvoice, getInvoiceWithItems, updateInvoiceStatus } = useInvoices();
+  const { templateId, colorThemeId } = useInvoiceTemplate();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -59,8 +62,25 @@ export default function InvoiceList() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [invoiceToDownload, setInvoiceToDownload] = useState<Invoice | null>(null);
-  const downloadPreviewRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (viewDialogOpen && selectedInvoice && e.key.toLowerCase() === 'e' && !isEditableTarget(e.target)) {
+        e.preventDefault();
+        setViewDialogOpen(false);
+        navigate(`/invoices/${selectedInvoice.id}/edit`);
+        return;
+      }
+      if (e.key === '/' && !isEditableTarget(e.target)) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewDialogOpen, selectedInvoice, navigate]);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -119,6 +139,8 @@ export default function InvoiceList() {
     try {
       await downloadInvoicePdf({
         company,
+        templateId,
+        colorThemeId,
         invoiceNumber: fullInvoice.invoice_number,
         clientName: fullInvoice.client_name,
         clientEmail: fullInvoice.client_email || '',
@@ -168,21 +190,31 @@ export default function InvoiceList() {
           <div>
             <h1 className="text-2xl font-bold text-foreground">All Invoices</h1>
             <p className="text-muted-foreground">
-              Manage and track all your invoices.
+              Manage and track all your invoices. Click any card to preview or edit.
             </p>
           </div>
+          <Link to="/create-invoice">
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Invoice
+            </Button>
+          </Link>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 flex-wrap">
+        <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               placeholder="Search by invoice number or client..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
+              className="pl-9 pr-10"
             />
+            <kbd className="pointer-events-none hidden sm:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-5 w-5 items-center justify-center rounded border border-border bg-muted font-mono text-[10px] text-muted-foreground">
+              /
+            </kbd>
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-full sm:w-48">
@@ -249,18 +281,31 @@ export default function InvoiceList() {
             </PopoverContent>
           </Popover>
 
-          {/* Clear date filters */}
-          {(dateFrom || dateTo) && (
+          {/* Clear all filters */}
+          {(searchQuery || statusFilter !== 'all' || dateFrom || dateTo) && (
             <Button
               variant="ghost"
-              size="icon"
-              onClick={() => { setDateFrom(undefined); setDateTo(undefined); }}
-              className="shrink-0"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter('all');
+                setDateFrom(undefined);
+                setDateTo(undefined);
+              }}
+              className="shrink-0 text-muted-foreground"
             >
-              <X className="h-4 w-4" />
+              <X className="mr-1.5 h-4 w-4" />
+              Clear filters
             </Button>
           )}
         </div>
+
+        {!invoicesLoading && invoices && invoices.length > 0 && (
+          <div className="text-xs text-muted-foreground">
+            Showing <span className="font-medium text-foreground">{filteredInvoices.length}</span> of{' '}
+            <span className="font-medium text-foreground">{invoices.length}</span> invoices
+          </div>
+        )}
 
         {/* Invoice Grid */}
         {invoicesLoading ? (
@@ -302,7 +347,7 @@ export default function InvoiceList() {
         {/* View Dialog */}
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
+            <DialogHeader className="no-print">
               <DialogTitle className="flex items-center gap-3">
                 {selectedInvoice?.invoice_number}
                 {selectedInvoice && <StatusBadge status={selectedInvoice.status} />}
@@ -310,7 +355,18 @@ export default function InvoiceList() {
             </DialogHeader>
             {selectedInvoice && (
               <>
-                <div className="flex gap-2 mb-4">
+                <div className="flex flex-wrap gap-2 mb-4 no-print">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setViewDialogOpen(false);
+                      navigate(`/invoices/${selectedInvoice.id}/edit`);
+                    }}
+                  >
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Edit
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -334,6 +390,8 @@ export default function InvoiceList() {
                 </div>
                 <InvoicePreview
                   company={company}
+                  templateId={templateId}
+                  colorThemeId={colorThemeId}
                   invoiceNumber={selectedInvoice.invoice_number}
                   clientName={selectedInvoice.client_name}
                   clientEmail={selectedInvoice.client_email || ''}
