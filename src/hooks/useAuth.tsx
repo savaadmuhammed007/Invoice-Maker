@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { setRememberedEmail, setRememberMePreference } from '@/lib/authStorage';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -30,7 +31,9 @@ export function useAuth() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (email: string, password: string, rememberMe = true) => {
+    setRememberMePreference(rememberMe);
+    setRememberedEmail(rememberMe ? email : '');
     try {
       // Try direct first
       const { data, error } = await supabase.auth.signUp({
@@ -50,7 +53,9 @@ export function useAuth() {
     }
   };
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string, rememberMe = true) => {
+    setRememberMePreference(rememberMe);
+    setRememberedEmail(rememberMe ? email : '');
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,

@@ -8,7 +8,6 @@ import {
   CheckCircle,
   ArrowRightLeft,
   ClipboardCheck,
-  Mail,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from './StatusBadge';
@@ -28,7 +27,6 @@ interface QuotationCardProps {
   onView: (quotation: Quotation) => void;
   onDelete: (quotation: Quotation) => void;
   onDownload: (quotation: Quotation) => void;
-  onSendEmail?: (quotation: Quotation) => void;
   onStatusChange: (quotation: Quotation, status: QuotationStatus) => void;
   onConvertToInvoice: (quotation: Quotation) => void;
 }
@@ -38,7 +36,6 @@ export function QuotationCard({
   onView,
   onDelete,
   onDownload,
-  onSendEmail,
   onStatusChange,
   onConvertToInvoice,
 }: QuotationCardProps) {
@@ -103,12 +100,6 @@ export function QuotationCard({
               <Download className="mr-2 h-4 w-4" />
               Download PDF
             </DropdownMenuItem>
-            {onSendEmail && (
-              <DropdownMenuItem onClick={() => onSendEmail(quotation)}>
-                <Mail className="mr-2 h-4 w-4" />
-                Send Email
-              </DropdownMenuItem>
-            )}
             {!isConverted && (
               <>
                 <DropdownMenuSeparator />

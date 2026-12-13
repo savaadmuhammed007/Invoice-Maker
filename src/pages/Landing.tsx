@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DemoModal } from '@/components/DemoModal';
@@ -148,12 +149,20 @@ const workflowSteps = [
 type DemoTab = 'studio' | 'analytics' | 'command';
 
 export default function Landing() {
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [demoOpen, setDemoOpen] = useState(false);
   const [activeDemoTab, setActiveDemoTab] = useState<DemoTab>('studio');
   const [previewDocType, setPreviewDocType] = useState<DocumentType>('invoice');
   const [previewTemplateId, setPreviewTemplateId] = useState<InvoiceTemplateId>('classic-indigo');
   const [previewColorId, setPreviewColorId] = useState<TemplateColorId>('auto');
   const [modalInitialTemplate, setModalInitialTemplate] = useState<InvoiceTemplateId>('classic-indigo');
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [authLoading, user, navigate]);
 
   const openDemoWithTemplate = (tplId: InvoiceTemplateId) => {
     setModalInitialTemplate(tplId);

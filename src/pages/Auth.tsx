@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { lovable } from '@/integrations/lovable/index';
+import { getRememberedEmail, getRememberMePreference, setRememberMePreference } from '@/lib/authStorage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Receipt, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,11 +14,18 @@ import { Separator } from '@/components/ui/separator';
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => getRememberedEmail());
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => getRememberMePreference());
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { user, loading: authLoading, signIn, signUp } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [authLoading, user, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +33,7 @@ export default function Auth() {
 
     try {
       if (isLogin) {
-        const { error } = await signIn(email, password);
+        const { error } = await signIn(email, password, rememberMe);
         if (error) {
           if (error.message === 'Failed to fetch') {
             toast.error('Network error. Please check your connection and try again.');
@@ -36,7 +45,7 @@ export default function Auth() {
           navigate('/dashboard');
         }
       } else {
-        const { error } = await signUp(email, password);
+        const { error } = await signUp(email, password, rememberMe);
         if (error) {
           if (error.message === 'Failed to fetch') {
             toast.error('Network error. Please check your connection and try again.');
@@ -54,6 +63,17 @@ export default function Auth() {
       setLoading(false);
     }
   };
+
+  if (authLoading || user) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <p className="text-sm">Checking your session...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -85,6 +105,7 @@ export default function Auth() {
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="name@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -97,6 +118,7 @@ export default function Auth() {
                 <Input
                   id="password"
                   type="password"
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -104,6 +126,27 @@ export default function Auth() {
                   minLength={6}
                   disabled={loading}
                 />
+              </div>
+              <div className="flex items-center justify-between pt-0.5">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="remember-me"
+                    checked={rememberMe}
+                    onCheckedChange={(checked) => setRememberMe(checked === true)}
+                    disabled={loading}
+                  />
+                  <Label
+                    htmlFor="remember-me"
+                    className="text-sm font-normal text-muted-foreground cursor-pointer select-none"
+                  >
+                    Remember me
+                  </Label>
+                </div>
+                {isLogin && (
+                  <span className="text-xs text-muted-foreground">
+                    {rememberMe ? 'Stays signed in' : 'This session only'}
+                  </span>
+                )}
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? (
@@ -130,6 +173,7 @@ export default function Auth() {
               variant="outline"
               className="w-full"
               onClick={async () => {
+                setRememberMePreference(rememberMe);
                 const { error } = await lovable.auth.signInWithOAuth("google", {
                   redirect_uri: window.location.origin,
                 });
