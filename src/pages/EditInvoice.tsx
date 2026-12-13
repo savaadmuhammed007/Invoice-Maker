@@ -123,7 +123,6 @@ export default function EditInvoice() {
     };
 
     await updateInvoice.mutateAsync(invoiceData);
-    navigate('/invoices');
   };
 
   if (authLoading || companyLoading || loading) {

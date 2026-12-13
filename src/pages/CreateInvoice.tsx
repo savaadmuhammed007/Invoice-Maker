@@ -81,8 +81,10 @@ export default function CreateInvoice() {
       items: payload.items,
     };
 
-    await createInvoice.mutateAsync(invoiceData);
-    navigate('/invoices');
+    const created = await createInvoice.mutateAsync(invoiceData);
+    if (created?.id) {
+      navigate(`/invoices/${created.id}/edit`, { replace: true });
+    }
   };
 
   if (authLoading || companyLoading || !initialized) {

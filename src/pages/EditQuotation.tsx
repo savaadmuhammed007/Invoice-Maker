@@ -126,7 +126,6 @@ export default function EditQuotation() {
     };
 
     await updateQuotation.mutateAsync(quotationData);
-    navigate('/quotations');
   };
 
   const handleConvertToInvoice = async () => {

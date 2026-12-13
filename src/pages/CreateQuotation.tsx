@@ -81,8 +81,10 @@ export default function CreateQuotation() {
       items: payload.items,
     };
 
-    await createQuotation.mutateAsync(quotationData);
-    navigate('/quotations');
+    const created = await createQuotation.mutateAsync(quotationData);
+    if (created?.id) {
+      navigate(`/quotations/${created.id}/edit`, { replace: true });
+    }
   };
 
   if (authLoading || companyLoading || !initialized) {
