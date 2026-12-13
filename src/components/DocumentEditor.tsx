@@ -6,6 +6,7 @@ import type { Customer } from '@/hooks/useCustomers';
 import { InvoicePreview } from '@/components/InvoicePreview';
 import { CustomerSelector } from '@/components/CustomerSelector';
 import { CurrencySelector } from '@/components/CurrencySelector';
+import { SendEmailDialog } from '@/components/SendEmailDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Trash2, Download, Printer, Save, Loader2, ArrowLeft } from 'lucide-react';
+import { Plus, Trash2, Download, Printer, Save, Loader2, ArrowLeft, Mail } from 'lucide-react';
 import {
   INVOICE_STATUSES,
   QUOTATION_STATUSES,
@@ -107,6 +108,7 @@ export function DocumentEditor({
   const [items, setItems] = useState<InvoiceItem[]>(initialValues.items);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const itemDescRefs = useRef<Array<HTMLInputElement | null>>([]);
   const pendingFocusIndexRef = useRef<number | null>(null);
 
@@ -359,6 +361,15 @@ export function DocumentEditor({
           <Button variant="outline" onClick={handleDownloadPDF} title="Download PDF (Alt+D)">
             <Download className="mr-2 h-4 w-4" />
             Download PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setEmailDialogOpen(true)}
+            title="Send by Email"
+          >
+            <Mail className="mr-2 h-4 w-4" />
+            Send Email
           </Button>
           <Button onClick={handleSave} disabled={saving} title="Save (Ctrl+S)">
             {saving ? (
@@ -733,6 +744,34 @@ export function DocumentEditor({
           />
         </div>
       </div>
+
+      <SendEmailDialog
+        open={emailDialogOpen}
+        onOpenChange={setEmailDialogOpen}
+        company={company}
+        documentType={documentType}
+        templateId={templateId}
+        colorThemeId={colorThemeId}
+        documentNumber={documentNumber}
+        clientName={clientName}
+        clientEmail={clientEmail}
+        issueDate={issueDate}
+        dueDate={dueDate}
+        items={items}
+        subtotal={subtotal}
+        taxRate={taxRate}
+        taxAmount={taxAmount}
+        discountPercent={effectiveDiscountPercent}
+        discountAmount={discountAmount}
+        total={total}
+        currency={currency}
+        notes={notes}
+        onSentSuccess={() => {
+          if (status === 'draft') {
+            setStatus('sent');
+          }
+        }}
+      />
     </div>
   );
 }

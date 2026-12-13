@@ -7,6 +7,7 @@ import { isEditableTarget } from '@/hooks/useKeyboardShortcuts';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { InvoiceCard } from '@/components/InvoiceCard';
 import { InvoicePreview } from '@/components/InvoicePreview';
+import { SendEmailDialog } from '@/components/SendEmailDialog';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +41,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Search, FileText, Download, Printer, CalendarIcon, X, Pencil, Plus } from 'lucide-react';
+import { Search, FileText, Download, Printer, CalendarIcon, X, Pencil, Plus, Mail } from 'lucide-react';
 import { INVOICE_STATUSES, type InvoiceStatus } from '@/lib/constants';
 import { format, parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,7 @@ export default function InvoiceList() {
   const [dateTo, setDateTo] = useState<Date | undefined>();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
+  const [invoiceToEmail, setInvoiceToEmail] = useState<Invoice | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -166,6 +168,13 @@ export default function InvoiceList() {
   };
 
 
+
+  const handleOpenEmail = async (invoice: Invoice) => {
+    const fullInvoice = invoice.items ? invoice : await getInvoiceWithItems(invoice.id);
+    if (fullInvoice) {
+      setInvoiceToEmail(fullInvoice);
+    }
+  };
 
   if (authLoading || companyLoading) {
     return (
@@ -323,6 +332,7 @@ export default function InvoiceList() {
                 onView={handleView}
                 onDelete={(inv) => setInvoiceToDelete(inv)}
                 onDownload={handleDownload}
+                onSendEmail={handleOpenEmail}
                 onStatusChange={(inv, status) => updateInvoiceStatus.mutate({ id: inv.id, status })}
               />
             ))}
@@ -386,6 +396,13 @@ export default function InvoiceList() {
                     <Download className="mr-2 h-4 w-4" />
                     Download PDF
                   </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => handleOpenEmail(selectedInvoice)}
+                  >
+                    <Mail className="mr-2 h-4 w-4" />
+                    Send Email
+                  </Button>
 
                 </div>
                 <InvoicePreview
@@ -437,8 +454,40 @@ export default function InvoiceList() {
           </AlertDialogContent>
         </AlertDialog>
 
-
-
+        {invoiceToEmail && (
+          <SendEmailDialog
+            open={!!invoiceToEmail}
+            onOpenChange={(open) => {
+              if (!open) setInvoiceToEmail(null);
+            }}
+            company={company}
+            documentType="invoice"
+            templateId={templateId}
+            colorThemeId={colorThemeId}
+            documentNumber={invoiceToEmail.invoice_number}
+            clientName={invoiceToEmail.client_name}
+            clientEmail={invoiceToEmail.client_email || ''}
+            issueDate={invoiceToEmail.issue_date}
+            dueDate={invoiceToEmail.due_date || ''}
+            items={invoiceToEmail.items || []}
+            subtotal={Number(invoiceToEmail.subtotal)}
+            taxRate={Number(invoiceToEmail.tax_rate)}
+            taxAmount={Number(invoiceToEmail.tax_amount)}
+            discountPercent={Number(invoiceToEmail.discount_percent)}
+            discountAmount={Number(invoiceToEmail.discount_amount)}
+            total={Number(invoiceToEmail.total)}
+            currency={invoiceToEmail.currency}
+            notes={invoiceToEmail.notes || ''}
+            onSentSuccess={async () => {
+              if (invoiceToEmail.status === 'draft') {
+                await updateInvoiceStatus.mutateAsync({
+                  id: invoiceToEmail.id,
+                  status: 'sent',
+                });
+              }
+            }}
+          />
+        )}
       </div>
     </DashboardLayout>
   );

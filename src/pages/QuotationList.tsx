@@ -7,6 +7,7 @@ import { isEditableTarget } from '@/hooks/useKeyboardShortcuts';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { QuotationCard } from '@/components/QuotationCard';
 import { InvoicePreview } from '@/components/InvoicePreview';
+import { SendEmailDialog } from '@/components/SendEmailDialog';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,6 +51,7 @@ import {
   Plus,
   ArrowRightLeft,
   Pencil,
+  Mail,
 } from 'lucide-react';
 import { QUOTATION_STATUSES } from '@/lib/constants';
 import { format, parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
@@ -78,6 +80,7 @@ export default function QuotationList() {
   const [dateTo, setDateTo] = useState<Date | undefined>();
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [quotationToDelete, setQuotationToDelete] = useState<Quotation | null>(null);
+  const [quotationToEmail, setQuotationToEmail] = useState<Quotation | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -196,6 +199,15 @@ export default function QuotationList() {
     if (invoice?.id) {
       setViewDialogOpen(false);
       navigate(`/invoices/${invoice.id}/edit`);
+    }
+  };
+
+  const handleOpenEmail = async (quotation: Quotation) => {
+    const fullQuotation = quotation.items
+      ? quotation
+      : await getQuotationWithItems(quotation.id);
+    if (fullQuotation) {
+      setQuotationToEmail(fullQuotation);
     }
   };
 
@@ -354,6 +366,7 @@ export default function QuotationList() {
                 onView={handleView}
                 onDelete={(q) => setQuotationToDelete(q)}
                 onDownload={handleDownload}
+                onSendEmail={handleOpenEmail}
                 onStatusChange={(q, status) =>
                   updateQuotationStatus.mutate({ id: q.id, status })
                 }
@@ -423,6 +436,14 @@ export default function QuotationList() {
                     <Download className="mr-2 h-4 w-4" />
                     Download PDF
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenEmail(selectedQuotation)}
+                  >
+                    <Mail className="mr-2 h-4 w-4" />
+                    Send Email
+                  </Button>
                   {selectedQuotation.status !== 'converted' && (
                     <Button
                       size="sm"
@@ -486,6 +507,41 @@ export default function QuotationList() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {quotationToEmail && (
+          <SendEmailDialog
+            open={!!quotationToEmail}
+            onOpenChange={(open) => {
+              if (!open) setQuotationToEmail(null);
+            }}
+            company={company}
+            documentType="quotation"
+            templateId={templateId}
+            colorThemeId={colorThemeId}
+            documentNumber={quotationToEmail.quotation_number}
+            clientName={quotationToEmail.client_name}
+            clientEmail={quotationToEmail.client_email || ''}
+            issueDate={quotationToEmail.issue_date}
+            dueDate={quotationToEmail.valid_until || ''}
+            items={quotationToEmail.items || []}
+            subtotal={Number(quotationToEmail.subtotal)}
+            taxRate={Number(quotationToEmail.tax_rate)}
+            taxAmount={Number(quotationToEmail.tax_amount)}
+            discountPercent={Number(quotationToEmail.discount_percent)}
+            discountAmount={Number(quotationToEmail.discount_amount)}
+            total={Number(quotationToEmail.total)}
+            currency={quotationToEmail.currency}
+            notes={quotationToEmail.notes || ''}
+            onSentSuccess={async () => {
+              if (quotationToEmail.status === 'draft') {
+                await updateQuotationStatus.mutateAsync({
+                  id: quotationToEmail.id,
+                  status: 'sent',
+                });
+              }
+            }}
+          />
+        )}
       </div>
     </DashboardLayout>
   );

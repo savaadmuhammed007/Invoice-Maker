@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { MoreHorizontal, Eye, Trash2, Download, Pencil, CheckCircle, XCircle, Receipt } from 'lucide-react';
+import { MoreHorizontal, Eye, Trash2, Download, Pencil, CheckCircle, XCircle, Receipt, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from './StatusBadge';
 import { getCurrencySymbol } from '@/lib/constants';
@@ -18,10 +18,11 @@ interface InvoiceCardProps {
   onView: (invoice: Invoice) => void;
   onDelete: (invoice: Invoice) => void;
   onDownload: (invoice: Invoice) => void;
+  onSendEmail?: (invoice: Invoice) => void;
   onStatusChange: (invoice: Invoice, status: InvoiceStatus) => void;
 }
 
-export function InvoiceCard({ invoice, onView, onDelete, onDownload, onStatusChange }: InvoiceCardProps) {
+export function InvoiceCard({ invoice, onView, onDelete, onDownload, onSendEmail, onStatusChange }: InvoiceCardProps) {
   const navigate = useNavigate();
   const currencySymbol = getCurrencySymbol(invoice.currency);
   const isPaid = invoice.status === 'paid';
@@ -82,6 +83,12 @@ export function InvoiceCard({ invoice, onView, onDelete, onDownload, onStatusCha
               <Download className="mr-2 h-4 w-4" />
               Download PDF
             </DropdownMenuItem>
+            {onSendEmail && (
+              <DropdownMenuItem onClick={() => onSendEmail(invoice)}>
+                <Mail className="mr-2 h-4 w-4" />
+                Send Email
+              </DropdownMenuItem>
+            )}
 
             <DropdownMenuItem onClick={() => onStatusChange(invoice, isPaid ? 'unpaid' : 'paid')}>
               {isPaid ? (
